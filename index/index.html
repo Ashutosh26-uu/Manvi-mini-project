@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>College Complaint Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; transition:background-color .2s,border-color .2s,color .2s; }
+
+        :root {
+            --bg-gradient-start:#0a0f1a; --bg-gradient-end:#020408;
+            --card-bg:#0f1117; --border-dim:#1e293b;
+            --text-primary:#eef2ff; --text-secondary:#94a3b8;
+            --input-bg:#0a0d14; --input-border:#2d3a4e;
+            --header-bg:rgba(15,17,23,.8);
+            --primary-blue:#1e88e5; --primary-dark-blue:#0b5e9e; --accent-blue:#42a5f5;
+            --success:#10b981; --warning:#f59e0b; --danger:#ef4444;
+            --btn-secondary-bg:#1e293b; --complaint-item-bg:#12161f; --shadow-color:rgba(0,0,0,.4);
+        }
+        body.light-theme {
+            --bg-gradient-start:#e8f0fe; --bg-gradient-end:#d4e0f0;
+            --card-bg:#fff; --border-dim:#cbd5e1;
+            --text-primary:#0f172a; --text-secondary:#475569;
+            --input-bg:#f8fafc; --input-border:#cbd5e1;
+            --header-bg:rgba(255,255,255,.9);
+            --primary-blue:#1e40af; --primary-dark-blue:#1e3a8a; --accent-blue:#2563eb;
+            --btn-secondary-bg:#e2e8f0; --complaint-item-bg:#f1f5f9; --shadow-color:rgba(0,0,0,.1);
+        }
+        body { background:radial-gradient(circle at 10% 20%,var(--bg-gradient-start),var(--bg-gradient-end)); color:var(--text-primary); min-height:100vh; }
+        .app-container { max-width:1400px; margin:0 auto; padding:1.5rem; }
+        .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:2rem; background:var(--header-bg); backdrop-filter:blur(10px); padding:1rem 2rem; border-radius:2rem; border:1px solid var(--border-dim); box-shadow:0 8px 20px var(--shadow-color); }
+        .logo h1 { font-size:1.6rem; font-weight:700; background:linear-gradient(135deg,var(--primary-blue),var(--accent-blue)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+        .logo p { font-size:.75rem; color:var(--text-secondary); }
+        .user-info { display:flex; align-items:center; gap:1rem; background:var(--card-bg); padding:.5rem 1.2rem; border-radius:2rem; border:1px solid var(--border-dim); }
+        .role-badge { padding:.2rem .8rem; border-radius:2rem; font-size:.8rem; font-weight:500; }
+        .role-badge.student    { background:#10b981; color:#fff; }
+        .role-badge.admin      { background:#3b82f6; color:#fff; }
+        .role-badge.warden     { background:#8b5cf6; color:#fff; }
+        .role-badge.superadmin { background:#ef4444; color:#fff; }
+        .btn-logout,.theme-toggle,.btn-settings { background:var(--card-bg); border:1px solid var(--border-dim); padding:.3rem 1rem; border-radius:2rem; cursor:pointer; color:var(--text-primary); font-size:.9rem; }
+        .btn-logout:hover { background:var(--danger); color:#fff; }
+        .theme-toggle:hover,.btn-settings:hover { background:var(--primary-blue); color:#fff; }
+        .card { background:var(--card-bg); border:1px solid var(--border-dim); border-radius:1.5rem; padding:1.5rem; box-shadow:0 5px 15px var(--shadow-color); }
+        .card-title { font-size:1.3rem; font-weight:600; margin-bottom:1rem; border-left:4px solid var(--primary-blue); padding-left:.8rem; display:flex; align-items:center; gap:.5rem; }
+        .form-group { margin-bottom:1rem; }
+        label { display:block; margin-bottom:.4rem; color:var(--text-secondary); font-weight:500; }
+        input,select,textarea { width:100%; padding:.7rem 1rem; background:var(--input-bg); border:1px solid var(--input-border); border-radius:.9rem; color:var(--text-primary); outline:none; font-size:.95rem; }
+        input:focus,select:focus,textarea:focus { border-color:var(--primary-blue); box-shadow:0 0 0 2px rgba(30,136,229,.3); }
+        .btn-primary { background:var(--primary-blue); border:none; padding:.7rem 1.5rem; border-radius:2rem; font-weight:600; cursor:pointer; color:#fff; font-size:.95rem; }
+        .btn-primary:hover { background:var(--primary-dark-blue); transform:translateY(-2px); }
+        .btn-primary:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+        .btn-secondary { background:var(--btn-secondary-bg); border:none; padding:.5rem 1rem; border-radius:2rem; cursor:pointer; color:var(--text-primary); }
+        .btn-danger { background:var(--danger); border:none; padding:.3rem .8rem; border-radius:2rem; cursor:pointer; color:#fff; font-size:.8rem; }
+        .btn-danger:hover { opacity:.8; }
+        .dashboard-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:1.8rem; margin-bottom:2rem; }
+        .complaint-list { max-height:500px; overflow-y:auto; }
+        .complaint-item { background:var(--complaint-item-bg); margin-bottom:.8rem; padding:.8rem; border-radius:1rem; border-left:3px solid var(--primary-blue); position:relative; }
+        .complaint-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+        .status-badge { display:inline-block; padding:.2rem .6rem; border-radius:2rem; font-size:.7rem; font-weight:bold; }
+        .status-Pending     { background:#b45309; color:#fff; }
+        .status-In-Progress { background:#2563eb; color:#fff; }
+        .status-Resolved    { background:#10b981; color:#fff; }
+        .status-Rejected    { background:#7f1a1a; color:#fff; }
+        .row-2cols { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+        .notification-toast { position:fixed; bottom:20px; right:20px; background:var(--card-bg); border-left:5px solid var(--primary-blue); padding:.8rem 1.5rem; border-radius:1rem; z-index:1000; animation:fadeIn .3s; box-shadow:0 4px 12px var(--shadow-color); max-width:320px; }
+        .notification-toast.success { border-color:var(--success); }
+        .notification-toast.danger  { border-color:var(--danger); }
+        .notification-toast.warning { border-color:var(--warning); }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .otp-section { display:flex; gap:.5rem; align-items:center; }
+        .toggle-link { color:var(--primary-blue); cursor:pointer; text-align:center; margin-top:1rem; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.7); z-index:2000; justify-content:center; align-items:center; }
+        .modal-content { background:var(--card-bg); border-radius:1.5rem; padding:2rem; max-width:500px; width:90%; max-height:80vh; overflow-y:auto; border:1px solid var(--border-dim); }
+        .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+        .close-modal { cursor:pointer; font-size:1.8rem; line-height:1; }
+        .tab-buttons { display:flex; gap:1rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border-dim); }
+        .tab-btn { padding:.5rem 1rem; cursor:pointer; background:none; border:none; color:var(--text-secondary); font-size:1rem; }
+        .tab-btn.active { color:var(--primary-blue); border-bottom:2px solid var(--primary-blue); }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; }
+        .chart-container { max-width:100%; margin:1rem 0; }
+        .delete-icon { cursor:pointer; color:var(--danger); margin-left:10px; font-size:.9rem; }
+        .delete-icon:hover { opacity:.7; }
+        .edit-icon { cursor:pointer; color:var(--primary-blue); margin-left:10px; font-size:.9rem; }
+        .edit-icon:hover { opacity:.7; }
+        .complaint-actions { display:flex; gap:5px; }
+        .auto-delete-info { font-size:.7rem; color:var(--text-secondary); margin-top:5px; font-style:italic; margin-bottom:8px; }
+        .password-input-wrapper { position:relative; display:flex; align-items:center; }
+        .password-input-wrapper input { flex:1; margin:0; }
+        .password-toggle-btn { position:absolute; right:12px; background:none; border:none; cursor:pointer; color:var(--text-secondary); font-size:1rem; padding:.3rem; display:flex; align-items:center; justify-content:center; }
+        .password-toggle-btn:hover { color:var(--primary-blue); }
+        .spinner { display:inline-block; width:14px; height:14px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin .6s linear infinite; margin-right:6px; vertical-align:middle; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .loading-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; display:none; justify-content:center; align-items:center; }
+        .loading-box { background:var(--card-bg); padding:2rem 3rem; border-radius:1.5rem; text-align:center; }
+        @media(max-width:760px) { .app-container{padding:1rem} .header{flex-direction:column} .row-2cols{grid-template-columns:1fr} }
+    </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-box">
+        <div style="font-size:2rem;margin-bottom:.5rem">⏳</div>
+        <div id="loadingText">Loading...</div>
+    </div>
+</div>
+
+<div class="app-container" id="app">
+
+    <!-- ═══════════════ LOGIN VIEW ═══════════════ -->
+    <div id="loginView" style="display:flex;justify-content:center;align-items:center;min-height:80vh;">
+        <div class="card" style="max-width:550px;width:100%;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <div class="card-title" style="margin-bottom:0"><i class="fas fa-university"></i> Complaint Portal</div>
+                <button class="theme-toggle" id="themeToggleLogin"><i class="fas fa-moon"></i> Dark/Light</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginFormDiv">
+                <p style="margin-bottom:1rem;color:var(--text-secondary)">Sign in with College ID</p>
+                <div class="form-group">
+                    <label><i class="fas fa-id-card"></i> University ID / Email</label>
+                    <input type="text" id="loginId" placeholder="e.g., student1, hod.cse, warden.mens" value="student1">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="loginPass" placeholder="Password" value="demo123">
+                        <button type="button" class="password-toggle-btn" onclick="togglePass('loginPass',this)"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-user-tag"></i> Role</label>
+                    <select id="loginRole">
+                        <option value="student">Student</option>
+                        <option value="admin">Department Admin</option>
+                        <option value="warden">Warden</option>
+                        <option value="superadmin">Super Admin</option>
+                    </select>
+                </div>
+                <button class="btn-primary" id="doLoginBtn" style="width:100%"><i class="fas fa-sign-in-alt"></i> Login</button>
+                <p style="font-size:.75rem;color:var(--text-secondary);margin-top:.8rem;text-align:center">
+                    Demo: student1 / demo123 &nbsp;|&nbsp; hod.cse / admin123 &nbsp;|&nbsp; dean.super / super123
+                </p>
+                <div class="toggle-link" id="showRegisterBtn">📝 New User? Register here →</div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerFormDiv" style="display:none">
+                <p style="margin-bottom:1rem">📋 Registration (OTP Verification)</p>
+                <div class="row-2cols">
+                    <div class="form-group">
+                        <label>Account Type</label>
+                        <select id="regRole" onchange="updateRegFields()">
+                            <option value="student">Student</option>
+                            <option value="admin">Department Admin</option>
+                            <option value="warden">Warden</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="Full Name"></div>
+                    <div class="form-group"><label>Phone Number</label><input type="tel" id="regPhone" placeholder="9876543210"></div>
+                    <div class="form-group"><label>Email ID</label><input type="email" id="regEmail" placeholder="name@college.edu"></div>
+                </div>
+                <!-- Student Fields -->
+                <div id="studentFields" class="row-2cols">
+                    <div class="form-group"><label>University ID</label><input type="text" id="regUuid" placeholder="e.g., 2024CS101"></div>
+                    <div class="form-group"><label>Branch</label><input type="text" id="regBranch" placeholder="CSE / ECE"></div>
+                    <div class="form-group"><label>Year</label><select id="regYear"><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></div>
+                </div>
+                <!-- Admin/Warden Fields -->
+                <div id="adminFields" class="row-2cols" style="display:none">
+                    <div class="form-group"><label>Admin/Warden ID</label><input type="text" id="regAdminId" placeholder="e.g., admin.cse"></div>
+                    <div class="form-group"><label>Department</label><input type="text" id="regDepartment" placeholder="e.g., Academics, Men's Hostel"></div>
+                </div>
+                <div class="form-group">
+                    <label>Create Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="regPassword" placeholder="Min 4 characters">
+                        <button type="button" class="password-toggle-btn" onclick="togglePass('regPassword',this)"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="regConfirmPass" placeholder="Confirm Password">
+                        <button type="button" class="password-toggle-btn" onclick="togglePass('regConfirmPass',this)"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Verify with OTP</label>
+                    <div class="otp-section">
+                        <input type="text" id="otpInput" placeholder="Enter 6-digit OTP" style="flex:1">
+                        <button class="btn-secondary" id="sendOtpBtn" type="button"><i class="fas fa-paper-plane"></i> Send OTP</button>
+                    </div>
+                    <small style="color:var(--text-secondary)">OTP shown in alert for demo</small>
+                </div>
+                <button class="btn-primary" id="completeRegisterBtn" style="width:100%"><i class="fas fa-user-plus"></i> Register & Verify</button>
+                <div class="toggle-link" id="backToLoginBtn">← Back to Login</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MAIN APP VIEW ═══════════════ -->
+    <div id="mainView" style="display:none">
+        <div class="header">
+            <div class="logo">
+                <h1><i class="fas fa-comment-dots"></i> GrievanceHub</h1>
+                <p>Centralized Complaint Management System</p>
+            </div>
+            <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap">
+                <button class="theme-toggle" id="themeToggleMain"><i class="fas fa-adjust"></i> Dark/Light</button>
+                <button class="btn-settings" id="settingsBtn"><i class="fas fa-cog"></i> Settings</button>
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span id="currentUserName">User</span>
+                    <span class="role-badge" id="currentRoleBadge">Student</span>
+                    <button class="btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-grid" id="dynamicPanels"></div>
+        <div id="globalToast"></div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-cog"></i> Settings</h3>
+            <span class="close-modal" id="closeModal">&times;</span>
+        </div>
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="profile">Profile</button>
+            <button class="tab-btn" data-tab="password">Change Password</button>
+        </div>
+        <div id="profileTab" class="tab-content active">
+            <div class="form-group"><label>Full Name</label><input type="text" id="profileName"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="profileEmail"></div>
+            <div class="form-group"><label>Phone Number</label><input type="tel" id="profilePhone"></div>
+            <button class="btn-primary" id="updateProfileBtn">Update Profile</button>
+        </div>
+        <div id="passwordTab" class="tab-content">
+            <div class="form-group">
+                <label>Current Password</label>
+                <div class="password-input-wrapper">
+                    <input type="password" id="currentPassword" placeholder="Current password">
+                    <button type="button" class="password-toggle-btn" onclick="togglePass('currentPassword',this)"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <div class="password-input-wrapper">
+                    <input type="password" id="newPassword" placeholder="New password">
+                    <button type="button" class="password-toggle-btn" onclick="togglePass('newPassword',this)"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Confirm New Password</label>
+                <div class="password-input-wrapper">
+                    <input type="password" id="confirmNewPassword" placeholder="Confirm new password">
+                    <button type="button" class="password-toggle-btn" onclick="togglePass('confirmNewPassword',this)"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <button class="btn-primary" id="changePasswordBtn">Change Password</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+const API = 'api/';   // relative path — works on any host
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let currentUser  = null;
+let authToken    = null;
+let complaintsDB = [];
+let pendingOtp   = null;
+let currentChart = null;
+let editingId    = null;  // complaint being edited
+
+// ═══════════════════════════════════════════════════════════════
+// API HELPER
+// ═══════════════════════════════════════════════════════════════
+async function api(endpoint, method = 'GET', body = null) {
+    const opts = {
+        method,
+        headers: { 'Content-Type': 'application/json' }
+    };
+    if (authToken) opts.headers['Authorization'] = 'Bearer ' + authToken;
+    if (body && method !== 'GET') opts.body = JSON.stringify(body);
+
+    try {
+        const res  = await fetch(API + endpoint, opts);
+        const data = await res.json();
+        return data;                 // { success, message, data }
+    } catch (e) {
+        console.error('API error:', e);
+        showToast('Network error — is the server running?', 'danger');
+        return { success: false, message: 'Network error', data: null };
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOADING OVERLAY
+// ═══════════════════════════════════════════════════════════════
+function showLoading(msg = 'Loading...') {
+    document.getElementById('loadingText').textContent = msg;
+    document.getElementById('loadingOverlay').style.display = 'flex';
+}
+function hideLoading() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+function showToast(msg, type = 'info') {
+    const wrap = document.getElementById('globalToast');
+    if (!wrap) return;
+    const t = document.createElement('div');
+    t.className = `notification-toast ${type}`;
+    const icon = type === 'success' ? 'fa-check-circle' : type === 'danger' ? 'fa-exclamation-circle' : 'fa-bell';
+    t.innerHTML = `<i class="fas ${icon}"></i> ${msg}`;
+    wrap.appendChild(t);
+    setTimeout(() => t.remove(), 3800);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════════════════════════
+function initTheme() {
+    if (localStorage.getItem('cms_theme') === 'light') document.body.classList.add('light-theme');
+    updateThemeIcons();
+}
+function toggleTheme() {
+    document.body.classList.toggle('light-theme');
+    localStorage.setItem('cms_theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
+    updateThemeIcons();
+}
+function updateThemeIcons() {
+    const light = document.body.classList.contains('light-theme');
+    document.querySelectorAll('.theme-toggle').forEach(b => {
+        b.innerHTML = light ? '<i class="fas fa-sun"></i> Light' : '<i class="fas fa-moon"></i> Dark';
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PASSWORD TOGGLE
+// ═══════════════════════════════════════════════════════════════
+function togglePass(id, btn) {
+    const inp  = document.getElementById(id);
+    const icon = btn.querySelector('i');
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        inp.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+window.togglePass = togglePass;
+
+// ═══════════════════════════════════════════════════════════════
+// REGISTER FIELDS TOGGLE
+// ═══════════════════════════════════════════════════════════════
+function updateRegFields() {
+    const role = document.getElementById('regRole').value;
+    document.getElementById('studentFields').style.display = role === 'student' ? 'grid' : 'none';
+    document.getElementById('adminFields').style.display   = role !== 'student' ? 'grid' : 'none';
+}
+window.updateRegFields = updateRegFields;
+
+// ═══════════════════════════════════════════════════════════════
+// SEND OTP  (calls backend, shows in alert for demo)
+// ═══════════════════════════════════════════════════════════════
+async function sendOTP() {
+    const email = document.getElementById('regEmail').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    if (!email && !phone) { showToast('Enter Email or Phone first', 'warning'); return; }
+
+    const btn = document.getElementById('sendOtpBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Sending…';
+
+    const res = await api('send_otp.php', 'POST', { email, phone });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
+
+    if (res.success) {
+        pendingOtp = res.data.otp;
+        alert(`🔐 Your OTP is: ${pendingOtp}\n(Shown here for demo. In production it would be emailed/SMSed.)`);
+        showToast('OTP generated!', 'success');
+    } else {
+        showToast(res.message || 'Failed to send OTP', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REGISTER
+// ═══════════════════════════════════════════════════════════════
+async function completeRegistration() {
+    const role        = document.getElementById('regRole').value;
+    const name        = document.getElementById('regName').value.trim();
+    const phone       = document.getElementById('regPhone').value.trim();
+    const email       = document.getElementById('regEmail').value.trim();
+    const password    = document.getElementById('regPassword').value;
+    const confirmPass = document.getElementById('regConfirmPass').value;
+    const otp         = document.getElementById('otpInput').value.trim();
+
+    if (!name || !phone || !email || !password) { showToast('All fields are required', 'warning'); return; }
+    if (!otp)  { showToast('OTP is required', 'warning'); return; }
+    if (otp !== pendingOtp) { showToast('Invalid OTP', 'danger'); return; }
+    if (password !== confirmPass) { showToast('Passwords do not match', 'danger'); return; }
+    if (password.length < 4) { showToast('Password must be at least 4 characters', 'warning'); return; }
+
+    let payload = { role, name, phone, email, password };
+
+    if (role === 'student') {
+        payload.uuid   = document.getElementById('regUuid').value.trim();
+        payload.branch = document.getElementById('regBranch').value.trim();
+        payload.year   = document.getElementById('regYear').value;
+        if (!payload.uuid || !payload.branch) { showToast('University ID and Branch are required', 'warning'); return; }
+    } else {
+        payload.admin_id   = document.getElementById('regAdminId').value.trim();
+        payload.department = document.getElementById('regDepartment').value.trim();
+        if (!payload.admin_id || !payload.department) { showToast('Admin ID and Department are required', 'warning'); return; }
+    }
+
+    const btn = document.getElementById('completeRegisterBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Registering…';
+
+    const res = await api('register.php', 'POST', payload);
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-user-plus"></i> Register & Verify';
+
+    if (res.success) {
+        showToast(res.message, 'success');
+        pendingOtp = null;
+        // Switch to login
+        document.getElementById('registerFormDiv').style.display = 'none';
+        document.getElementById('loginFormDiv').style.display   = 'block';
+    } else {
+        showToast(res.message || 'Registration failed', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════════════════
+async function login() {
+    const login_id = document.getElementById('loginId').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const role     = document.getElementById('loginRole').value;
+
+    if (!login_id || !password) { showToast('Login ID and password are required', 'warning'); return; }
+
+    const btn = document.getElementById('doLoginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Logging in…';
+
+    const res = await api('login.php', 'POST', { login_id, password, role });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+
+    if (res.success) {
+        authToken   = res.data.token;
+        currentUser = res.data.user;
+        localStorage.setItem('cms_token', authToken);
+        localStorage.setItem('cms_user',  JSON.stringify(currentUser));
+
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('mainView').style.display  = 'block';
+        await loadDashboard();
+        showToast(`Welcome, ${currentUser.name}!`, 'success');
+    } else {
+        showToast(res.message || 'Login failed', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOGOUT
+// ═══════════════════════════════════════════════════════════════
+async function logout() {
+    if (authToken) await api('logout.php', 'POST');
+    authToken    = null;
+    currentUser  = null;
+    complaintsDB = [];
+    localStorage.removeItem('cms_token');
+    localStorage.removeItem('cms_user');
+    if (currentChart) { currentChart.destroy(); currentChart = null; }
+    document.getElementById('mainView').style.display  = 'none';
+    document.getElementById('loginView').style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUTO-LOGIN from localStorage token
+// ═══════════════════════════════════════════════════════════════
+async function tryAutoLogin() {
+    const savedToken = localStorage.getItem('cms_token');
+    const savedUser  = localStorage.getItem('cms_user');
+    if (!savedToken || !savedUser) return;
+
+    authToken   = savedToken;
+    currentUser = JSON.parse(savedUser);
+
+    // Validate token by fetching complaints
+    const res = await api('complaints.php', 'GET');
+    if (res && res.success) {
+        complaintsDB = res.data || [];
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('mainView').style.display  = 'block';
+        renderDashboard();
+    } else {
+        // Token expired
+        authToken   = null;
+        currentUser = null;
+        localStorage.removeItem('cms_token');
+        localStorage.removeItem('cms_user');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOAD DASHBOARD  (fetch complaints then render)
+// ═══════════════════════════════════════════════════════════════
+async function loadDashboard() {
+    if (!currentUser) return;
+    showLoading('Loading your dashboard…');
+    const res = await api('complaints.php', 'GET');
+    hideLoading();
+    if (res && res.success) {
+        complaintsDB = res.data || [];
+    }
+    renderDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SUBMIT COMPLAINT
+// ═══════════════════════════════════════════════════════════════
+async function submitComplaint() {
+    const category    = document.getElementById('newCat').value;
+    const title       = document.getElementById('newTitle').value.trim();
+    const description = document.getElementById('newDesc').value.trim();
+
+    if (!title || !description) { showToast('Title and description are required', 'warning'); return; }
+    if (!confirm('Register this complaint?')) return;
+
+    const btn = document.getElementById('submitComplaintBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Submitting…';
+
+    const res = await api('complaints.php', 'POST', { category, title, description });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Register Complaint';
+
+    if (res && res.success) {
+        showToast('Complaint registered!', 'success');
+        document.getElementById('newTitle').value = '';
+        document.getElementById('newDesc').value  = '';
+        await loadDashboard();
+    } else {
+        showToast(res?.message || 'Failed to submit complaint', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EDIT COMPLAINT (student)
+// ═══════════════════════════════════════════════════════════════
+function editComplaint(id) {
+    const c = complaintsDB.find(x => x.id === id);
+    if (!c) { showToast('Complaint not found', 'danger'); return; }
+    if (!confirm('Edit this complaint?')) return;
+
+    editingId = id;
+    document.getElementById('newCat').value   = c.category;
+    document.getElementById('newTitle').value = c.title;
+    document.getElementById('newDesc').value  = c.description;
+
+    const btn = document.getElementById('submitComplaintBtn');
+    btn.innerHTML = '<i class="fas fa-save"></i> Update Complaint';
+    btn.onclick   = saveEditedComplaint;
+
+    document.querySelector('.card').scrollIntoView({ behavior: 'smooth' });
+    showToast('Edit mode: make changes and click Update', 'info');
+}
+window.editComplaint = editComplaint;
+
+async function saveEditedComplaint() {
+    const category    = document.getElementById('newCat').value;
+    const title       = document.getElementById('newTitle').value.trim();
+    const description = document.getElementById('newDesc').value.trim();
+    if (!title || !description) { showToast('Title and description are required', 'warning'); return; }
+
+    const btn = document.getElementById('submitComplaintBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Updating…';
+
+    const res = await api('complaints.php', 'PUT', { id: editingId, category, title, description });
+
+    btn.disabled = false;
+    resetSubmitBtn();
+
+    if (res && res.success) {
+        showToast('Complaint updated!', 'success');
+        document.getElementById('newTitle').value = '';
+        document.getElementById('newDesc').value  = '';
+        editingId = null;
+        await loadDashboard();
+    } else {
+        showToast(res?.message || 'Update failed', 'danger');
+    }
+}
+
+function resetSubmitBtn() {
+    const btn = document.getElementById('submitComplaintBtn');
+    if (!btn) return;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Register Complaint';
+    btn.onclick   = submitComplaint;
+    editingId     = null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DELETE COMPLAINT
+// ═══════════════════════════════════════════════════════════════
+async function deleteComplaint(id) {
+    if (!confirm('Delete this complaint? This cannot be undone.')) return;
+    const res = await api('complaints.php', 'DELETE', { id });
+    if (res && res.success) {
+        showToast('Complaint deleted', 'success');
+        await loadDashboard();
+    } else {
+        showToast(res?.message || 'Delete failed', 'danger');
+    }
+}
+window.deleteComplaint = deleteComplaint;
+
+// ═══════════════════════════════════════════════════════════════
+// UPDATE STATUS (admin/warden)
+// ═══════════════════════════════════════════════════════════════
+async function updateComplaintStatus(id) {
+    const status  = document.getElementById(`statusSelect-${id}`).value;
+    const remarks = document.getElementById(`remark-${id}`).value;
+    const res = await api('complaints.php', 'PUT', { id, status, remarks });
+    if (res && res.success) {
+        showToast(`Complaint ${id} updated to ${status}`, 'success');
+        await loadDashboard();
+    } else {
+        showToast(res?.message || 'Update failed', 'danger');
+    }
+}
+window.updateComplaintStatus = updateComplaintStatus;
+
+// ═══════════════════════════════════════════════════════════════
+// ADD NEW ADMIN/WARDEN (superadmin)
+// ═══════════════════════════════════════════════════════════════
+async function addNewAdmin() {
+    const id   = document.getElementById('newAdminId').value.trim();
+    const name = document.getElementById('newAdminName').value.trim();
+    const dept = document.getElementById('newAdminDept').value.trim();
+    const role = document.getElementById('newAdminRole').value;
+    if (!id || !name || !dept) { showToast('All fields are required', 'warning'); return; }
+
+    const res = await api('users.php', 'POST', { id, name, department: dept, role });
+    if (res && res.success) {
+        showToast(res.message, 'success');
+        document.getElementById('newAdminId').value   = '';
+        document.getElementById('newAdminName').value = '';
+        document.getElementById('newAdminDept').value = '';
+    } else {
+        showToast(res?.message || 'Failed to add user', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UPDATE PROFILE
+// ═══════════════════════════════════════════════════════════════
+async function updateProfile() {
+    const name  = document.getElementById('profileName').value.trim();
+    const email = document.getElementById('profileEmail').value.trim();
+    const phone = document.getElementById('profilePhone').value.trim();
+    if (!name || !email || !phone) { showToast('All fields required', 'warning'); return; }
+
+    const res = await api('users.php', 'PUT', { name, email, phone });
+    if (res && res.success) {
+        currentUser.name  = name;
+        currentUser.email = email;
+        currentUser.phone = phone;
+        localStorage.setItem('cms_user', JSON.stringify(currentUser));
+        document.getElementById('currentUserName').textContent = name;
+        showToast('Profile updated!', 'success');
+        closeSettingsModal();
+    } else {
+        showToast(res?.message || 'Update failed', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHANGE PASSWORD
+// ═══════════════════════════════════════════════════════════════
+async function changePassword() {
+    const current_password  = document.getElementById('currentPassword').value;
+    const new_password      = document.getElementById('newPassword').value;
+    const confirm_password  = document.getElementById('confirmNewPassword').value;
+    if (!current_password || !new_password || !confirm_password) { showToast('All fields required', 'warning'); return; }
+    if (new_password !== confirm_password) { showToast('Passwords do not match', 'danger'); return; }
+    if (new_password.length < 4) { showToast('Minimum 4 characters', 'warning'); return; }
+
+    const res = await api('change_password.php', 'POST', { current_password, new_password, confirm_password });
+    if (res && res.success) {
+        showToast('Password changed! Please login again.', 'success');
+        closeSettingsModal();
+        setTimeout(logout, 1500);
+    } else {
+        showToast(res?.message || 'Failed to change password', 'danger');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════════
+function openSettingsModal() {
+    document.getElementById('profileName').value  = currentUser?.name  || '';
+    document.getElementById('profileEmail').value = currentUser?.email || '';
+    document.getElementById('profilePhone').value = currentUser?.phone || '';
+    document.getElementById('settingsModal').style.display = 'flex';
+}
+function closeSettingsModal() {
+    document.getElementById('settingsModal').style.display = 'none';
+    ['currentPassword','newPassword','confirmNewPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard() {
+    if (!currentUser) return;
+
+    const container = document.getElementById('dynamicPanels');
+    document.getElementById('currentUserName').textContent = currentUser.name;
+
+    const badge = document.getElementById('currentRoleBadge');
+    badge.className = `role-badge ${currentUser.role}`;
+    badge.textContent = { student:'Student', admin:'Dept Admin', warden:'Warden', superadmin:'Super Admin' }[currentUser.role] || currentUser.role;
+
+    // ── Student ──────────────────────────────────────────────
+    if (currentUser.role === 'student') {
+        container.innerHTML = `
+        <div class="card">
+            <div class="card-title"><i class="fas fa-pen-alt"></i> Submit New Complaint</div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="newCat">
+                    <option>Academics</option><option>Hostel</option><option>Infrastructure</option>
+                    <option>Ragging</option><option>Cleanliness</option><option>IT Infrastructure</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Title</label><input type="text" id="newTitle" placeholder="Brief title"></div>
+            <div class="form-group"><label>Description</label><textarea rows="3" id="newDesc" placeholder="Detailed issue..."></textarea></div>
+            <button class="btn-primary" id="submitComplaintBtn"><i class="fas fa-paper-plane"></i> Register Complaint</button>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-list-ul"></i> My Complaints (${complaintsDB.length})</div>
+            <div class="auto-delete-info"><i class="fas fa-info-circle"></i> Resolved complaints auto-deleted after 30 days</div>
+            <div class="complaint-list">
+                ${complaintsDB.length === 0
+                    ? '<div style="text-align:center;padding:2rem;color:var(--text-secondary)">No complaints yet. Submit your first one!</div>'
+                    : complaintsDB.map(c => {
+                        const isResolved = c.status === 'Resolved';
+                        const daysLeft   = isResolved ? 30 - Math.floor((Date.now() - new Date(c.updatedAt)) / 86400000) : 0;
+                        return `
+                        <div class="complaint-item">
+                            <div class="complaint-header">
+                                <strong>#${c.id}</strong>
+                                <div class="complaint-actions">
+                                    <i class="fas fa-pencil-alt edit-icon" onclick="editComplaint('${c.id}')" title="Edit"></i>
+                                    <i class="fas fa-trash-alt delete-icon" onclick="deleteComplaint('${c.id}')" title="Delete"></i>
+                                </div>
+                            </div>
+                            <strong>${c.title}</strong><br>
+                            <small>${c.category} | ${new Date(c.createdAt).toLocaleDateString()}</small><br>
+                            <span class="status-badge status-${c.status.replace(' ','-')}">${c.status}</span>
+                            <p style="margin-top:6px;font-size:.85rem">${c.description.substring(0,100)}${c.description.length>100?'...':''}</p>
+                            ${c.remarks ? `<div style="font-size:.75rem;color:var(--accent-blue);margin-top:5px">📌 Remark: ${c.remarks}</div>` : ''}
+                            ${isResolved && daysLeft > 0  ? `<div style="font-size:.7rem;color:var(--warning);margin-top:5px">⚠️ Auto-deletes in ${daysLeft} day(s)</div>` : ''}
+                            ${isResolved && daysLeft <= 0 ? `<div style="font-size:.7rem;color:var(--danger);margin-top:5px">🗑️ Scheduled for deletion</div>` : ''}
+                        </div>`;
+                    }).join('')}
+            </div>
+        </div>`;
+        document.getElementById('submitComplaintBtn').addEventListener('click', submitComplaint);
+    }
+
+    // ── Admin / Warden ────────────────────────────────────────
+    else if (currentUser.role === 'admin' || currentUser.role === 'warden') {
+        const roleTitle = currentUser.role === 'admin' ? 'Department Admin' : 'Warden';
+        const pending   = complaintsDB.filter(c => c.status === 'Pending').length;
+        const inProg    = complaintsDB.filter(c => c.status === 'In-Progress').length;
+        const resolved  = complaintsDB.filter(c => c.status === 'Resolved').length;
+        const rejected  = complaintsDB.filter(c => c.status === 'Rejected').length;
+        const rate      = complaintsDB.length ? Math.round((resolved / complaintsDB.length) * 100) : 0;
+
+        container.innerHTML = `
+        <div class="card">
+            <div class="card-title"><i class="fas fa-tasks"></i> ${roleTitle} — ${currentUser.department}</div>
+            <div class="auto-delete-info"><i class="fas fa-info-circle"></i> Resolved complaints auto-deleted after 30 days</div>
+            <div class="complaint-list">
+                ${complaintsDB.length === 0
+                    ? '<div style="text-align:center;padding:2rem;color:var(--text-secondary)">No complaints in your department</div>'
+                    : complaintsDB.map(c => `
+                    <div class="complaint-item">
+                        <strong>#${c.id}</strong> — ${c.title}<br>
+                        <small>Student: ${c.studentName} | ${c.category} | ${new Date(c.createdAt).toLocaleDateString()}</small>
+                        <p style="margin:6px 0;font-size:.85rem">${c.description}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+                            <select id="statusSelect-${c.id}" style="width:auto">
+                                <option ${c.status==='Pending'    ?'selected':''}>Pending</option>
+                                <option ${c.status==='In-Progress'?'selected':''}>In-Progress</option>
+                                <option ${c.status==='Resolved'   ?'selected':''}>Resolved</option>
+                                <option ${c.status==='Rejected'   ?'selected':''}>Rejected</option>
+                            </select>
+                            <input type="text" id="remark-${c.id}" placeholder="Add remark" value="${c.remarks||''}" style="flex:1;min-width:150px">
+                        </div>
+                        <button class="btn-secondary update-complaint-btn" data-id="${c.id}" style="margin-top:8px;width:100%">Update Status</button>
+                    </div>`).join('')}
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-line"></i> Statistics</div>
+            <p>📊 Total: ${complaintsDB.length}</p>
+            <p>⏳ Pending: ${pending}</p>
+            <p>🔄 In Progress: ${inProg}</p>
+            <p>✅ Resolved: ${resolved}</p>
+            <p>❌ Rejected: ${rejected}</p>
+            <p>📈 Resolution Rate: ${rate}%</p>
+        </div>`;
+        document.querySelectorAll('.update-complaint-btn').forEach(btn => {
+            btn.addEventListener('click', () => updateComplaintStatus(btn.dataset.id));
+        });
+    }
+
+    // ── Super Admin ───────────────────────────────────────────
+    else if (currentUser.role === 'superadmin') {
+        const total    = complaintsDB.length;
+        const pending  = complaintsDB.filter(c => c.status === 'Pending').length;
+        const inProg   = complaintsDB.filter(c => c.status === 'In-Progress').length;
+        const resolved = complaintsDB.filter(c => c.status === 'Resolved').length;
+        const rejected = complaintsDB.filter(c => c.status === 'Rejected').length;
+        const rate     = total ? Math.round((resolved / total) * 100) : 0;
+
+        container.innerHTML = `
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-pie"></i> Analytics Dashboard</div>
+            <div class="auto-delete-info"><i class="fas fa-info-circle"></i> Auto-delete active: resolved > 30 days are removed</div>
+            <div class="chart-container"><canvas id="statsChart"></canvas></div>
+            <div style="margin-top:1rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+                <p>📊 Total: ${total}</p>       <p>⏳ Pending: ${pending}</p>
+                <p>🔄 In Progress: ${inProg}</p> <p>✅ Resolved: ${resolved}</p>
+                <p>❌ Rejected: ${rejected}</p>  <p>📈 Rate: ${rate}%</p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-users-cog"></i> Manage Users</div>
+            <div class="form-group"><label>User ID</label><input type="text" id="newAdminId" placeholder="e.g., new.admin"></div>
+            <div class="form-group"><label>Full Name</label><input type="text" id="newAdminName" placeholder="Full Name"></div>
+            <div class="form-group"><label>Department</label><input type="text" id="newAdminDept" placeholder="e.g., Academics"></div>
+            <div class="form-group">
+                <label>Role</label>
+                <select id="newAdminRole">
+                    <option value="admin">Department Admin</option>
+                    <option value="warden">Warden</option>
+                </select>
+            </div>
+            <button class="btn-primary" id="addAdminBtn"><i class="fas fa-plus"></i> Add User</button>
+            <hr style="margin:1rem 0;border-color:var(--border-dim)">
+            <div class="card-title" style="font-size:1rem"><i class="fas fa-list"></i> All Complaints</div>
+            <div class="complaint-list" style="max-height:350px">
+                ${complaintsDB.map(c => `
+                <div class="complaint-item">
+                    <div class="complaint-header">
+                        <strong>#${c.id}</strong>
+                        <span class="status-badge status-${c.status.replace(' ','-')}">${c.status}</span>
+                    </div>
+                    <strong>${c.title}</strong> — <small>${c.studentName}</small><br>
+                    <small>${c.category} | ${c.assignedDept} | ${new Date(c.createdAt).toLocaleDateString()}</small>
+                    ${c.remarks ? `<div style="font-size:.75rem;color:var(--accent-blue);margin-top:4px">📌 ${c.remarks}</div>` : ''}
+                </div>`).join('') || '<div style="text-align:center;padding:2rem;color:var(--text-secondary)">No complaints yet</div>'}
+            </div>
+        </div>`;
+
+        // Chart
+        const ctx = document.getElementById('statsChart')?.getContext('2d');
+        if (ctx) {
+            try {
+                if (currentChart) currentChart.destroy();
+                currentChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Pending','In-Progress','Resolved','Rejected'],
+                        datasets: [{
+                            label: 'Complaints',
+                            data: [pending, inProg, resolved, rejected],
+                            backgroundColor: ['#f59e0b','#3b82f6','#10b981','#ef4444'],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { labels: { color: '#94a3b8' } } },
+                        scales: { y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } } }
+                    }
+                });
+            } catch(e) { console.error('Chart error:', e); }
+        }
+
+        document.getElementById('addAdminBtn').addEventListener('click', addNewAdmin);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════════════
+document.getElementById('doLoginBtn')         .addEventListener('click', login);
+document.getElementById('logoutBtn')          .addEventListener('click', logout);
+document.getElementById('themeToggleLogin')   .addEventListener('click', toggleTheme);
+document.getElementById('themeToggleMain')    .addEventListener('click', toggleTheme);
+document.getElementById('settingsBtn')        .addEventListener('click', openSettingsModal);
+document.getElementById('closeModal')         .addEventListener('click', closeSettingsModal);
+document.getElementById('updateProfileBtn')   .addEventListener('click', updateProfile);
+document.getElementById('changePasswordBtn')  .addEventListener('click', changePassword);
+document.getElementById('sendOtpBtn')         .addEventListener('click', sendOTP);
+document.getElementById('completeRegisterBtn').addEventListener('click', completeRegistration);
+document.getElementById('showRegisterBtn')    .addEventListener('click', () => {
+    document.getElementById('loginFormDiv').style.display    = 'none';
+    document.getElementById('registerFormDiv').style.display = 'block';
+});
+document.getElementById('backToLoginBtn')     .addEventListener('click', () => {
+    document.getElementById('registerFormDiv').style.display = 'none';
+    document.getElementById('loginFormDiv').style.display    = 'block';
+    pendingOtp = null;
+});
+
+// Tab switching in modal
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(tab + 'Tab').classList.add('active');
+    });
+});
+
+// Close modal on backdrop click
+window.addEventListener('click', e => {
+    if (e.target === document.getElementById('settingsModal')) closeSettingsModal();
+});
+
+// Enter key on login
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+initTheme();
+tryAutoLogin();
+</script>
+</body>
+</html>
